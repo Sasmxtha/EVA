@@ -72,9 +72,10 @@ if __name__ == "__main__":
                     window.pet.thought.place()
                     window.pet.thought.frame=12
                     window.pet.thought.grab()
-                    window.pet.exercise()
-                    window.pet.grab()
-                    window.pet.stop_motion()
+                    window.companion.notify("Water break","Time for a glass of water.")
+                    if window.companion.toast.grab().isNull():
+                        raise RuntimeError("Missing reminder cloud")
+                    window.companion.dismiss()
                     path=Path(folder)/"time.wav"
                     speak(window.result.text(),window.settings,threading.Event(),path)
                     with wave.open(str(path)) as audio:

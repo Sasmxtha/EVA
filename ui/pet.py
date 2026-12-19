@@ -6,7 +6,6 @@ from PySide6.QtCore import Qt,QPoint,QTimer,QRectF,QElapsedTimer
 from PySide6.QtGui import (QPixmap,QPainter,QPainterPath,QColor,QPen,
                            QLinearGradient,QCursor)
 from PySide6.QtWidgets import QApplication,QMenu,QWidget,QLabel
-from ui.motion import draw
 from ui.gait import bound as draw_run
 from ui.hideaway import Burrow
 from ui.illustrations import ART,Illustrations
@@ -134,7 +133,7 @@ class Pet(QWidget):
         if self.automatic and self.motion in SCENES:
             self.stop_motion()
         if (self.motion or self.drag is not None or self.menu.isVisible() or
-                (self.panel and self.panel.isVisible()) or self.thought.isVisible()):
+                (self.panel and self.panel.isVisible()) or self.thought.isVisible() or self.owner.companion.toast.isVisible()):
             self.activity.start(100 if self.motion=="burrow" else 1500)
             return
         allow_hole=not (self.pinned or self.badge.isVisible() or self.owner.companion.schedule.focusing())
@@ -167,7 +166,7 @@ class Pet(QWidget):
     def play_scene(self,key):
         if self.motion=="burrow":
             self.recall()
-        if self.motion in ("run","lift") or self.drag is not None:
+        if self.motion=="run" or self.drag is not None:
             return
         self.stop_motion()
         self.last_scene=self.motion=key
@@ -184,6 +183,8 @@ class Pet(QWidget):
         self.update()
 
     def rest_thought(self):
+        if self.owner.companion.toast.isVisible():
+            return
         self.play_scene("nap")
         self.thought.pop()
 
@@ -305,6 +306,9 @@ class Pet(QWidget):
             self.thought.place()
         if hasattr(self,"badge") and self.badge.isVisible():
             self.place_badge()
+        toast=self.owner.companion.toast
+        if toast.isVisible():
+            toast.place(self)
         super().moveEvent(event)
 
     def stop_motion(self):
@@ -328,32 +332,20 @@ class Pet(QWidget):
         self.motion=None
         self.update()
 
-    def exercise(self):
-        self.stop_motion()
-        self.step.setInterval(110)
-        self.motion="lift"
-        self.phase=0
-        self.elapsed.start()
-        self.step.start()
-        self.update()
-
     def visit(self,toast):
-        if self.drag is not None:
-            return
-        self.rest.stop()
-        self.stop_motion()
-        self.origin=self.pos()
-        gap=self.badge.width()+6 if self.badge.isVisible() else 0
-        self.dest=self.bound(QPoint(toast.x()-self.width()-12-gap,toast.y()+18),toast.screen())
-        if self.pinned or self.screen()!=toast.screen() or (self.origin-self.dest).manhattanLength()<35:
-            self.exercise()
-        else:
-            self.run_to(True)
+        self.thought.timer.stop()
+        self.thought.hide()
+        if self.drag is None:
+            self.stop_motion()
+            self.pose="smile"
+            self.mood.start(1600)
+            self.schedule()
+        toast.place(self)
 
     def wander(self):
         if self.pinned or self.drag is not None:
             return
-        if self.menu.isVisible() or (self.panel and self.panel.isVisible()) or self.owner.companion.schedule.focusing():
+        if self.owner.companion.toast.isVisible() or self.menu.isVisible() or (self.panel and self.panel.isVisible()) or self.owner.companion.schedule.focusing():
             self.schedule()
             return
         if self.motion in SCENES or self.motion=="groom":
@@ -370,13 +362,12 @@ class Pet(QWidget):
             self.dest=self.bound(target,screen)
             if abs(self.origin.x()-self.dest.x())>max(92,abs(self.origin.y()-self.dest.y())*1.6):
                 break
-        self.run_to(False)
+        self.run_to()
 
-    def run_to(self,visit):
+    def run_to(self):
         self.rest.stop()
         self.step.setInterval(42)
         self.motion="run"
-        self.visiting=visit
         self.phase=0
         self.envelope=0
         self.finish_at=self.dest
@@ -393,8 +384,7 @@ class Pet(QWidget):
         self.elapsed.start()
         self.step.start()
         self.update()
-        if not visit:
-            self.schedule()
+        self.schedule()
 
     def advance(self):
         if self.motion=="groom":
@@ -410,13 +400,6 @@ class Pet(QWidget):
             self.phase=self.elapsed.elapsed()/1000
             if not self.automatic and self.phase>=SCENES[self.motion]:
                 self.stop_motion()
-            self.update()
-            return
-        if self.motion=="lift":
-            self.phase=self.elapsed.elapsed()/2100
-            if self.phase>=3:
-                self.stop_motion()
-                self.schedule()
             self.update()
             return
         if self.motion!="run":
@@ -435,9 +418,7 @@ class Pet(QWidget):
         if t>=1:
             self.stop_motion()
             self.move(self.finish_at)
-            if self.visiting:
-                self.exercise()
-            elif self.owner.settings["Random kitty activities"]:
+            if self.owner.settings["Random kitty activities"]:
                 self.activity.start(1)
 
     def expression(self):
@@ -502,9 +483,6 @@ class Pet(QWidget):
             return
         if self.motion in SCENES:
             scene(p,self.pix,self.motion,self.phase)
-            return
-        if self.motion:
-            draw(p,self.pix,self.motion,self.phase,self.motion=="run" and self.dest.x()<self.origin.x())
             return
         p.drawPixmap(QRectF(0,0,1321,1191),self.pix,QRectF(self.pix.rect()))
         if self.pose=="idle":

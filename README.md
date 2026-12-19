@@ -68,7 +68,9 @@ Eva supports one timer and one focus session alongside multiple reminders. Saved
 
 ### Breaks and YouTube
 
-Water reminders default to 30 minutes and rest bubbles to 45 minutes. Change them independently in Settings.
+Reminders appear in a translucent blue cloud that follows Eva when you drag her. Choose **Snooze 5 min** or **Got it** on a water reminder. Water reminders default to 30 minutes and rest reminders to 45 minutes. Change them independently in Settings.
+
+![Eva's water reminder with snooze and dismiss controls](docs/media/reminder-cloud.png)
 
 YouTube breaks are enabled by default. Every 15 seconds Eva checks for a foreground YouTube video and tries to match its title and browser to a single Windows media session. Eva requests a pause after about 30 minutes of accumulated viewing or during focus mode. Browser support varies. If a safe match is unavailable, she may show a reminder instead. **Close YouTube tab** is optional and sends Ctrl + W after rechecking the active target. Closing the last tab can close that browser window. Disable **YouTube breaks** to stop checking.
 

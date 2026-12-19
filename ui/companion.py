@@ -1,3 +1,4 @@
+from ui.scenes import paint_cloud,position_cloud
 import time
 from PySide6.QtCore import Qt,QTimer,QPointF
 from PySide6.QtGui import QIcon,QPixmap,QPainter,QColor,QPen,QPolygonF
@@ -32,27 +33,28 @@ class Toast(QWidget):
         super().__init__(None,Qt.Tool|Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setFixedWidth(328)
+        self.setFixedWidth(326)
         self.buddy=buddy
-        layout=QVBoxLayout(self)
-        layout.setContentsMargins(0,0,0,0)
-        card=QWidget(objectName="bar")
-        layout.addWidget(card)
-        box=QVBoxLayout(card)
-        box.setContentsMargins(16,15,16,15)
-        top=QHBoxLayout()
-        picture=QLabel()
-        picture.setPixmap(buddy.icons[0].pixmap(35,35))
-        top.addWidget(picture)
-        self.heading=QLabel()
+        self.tail=163
+        self.below=False
         self.youtube=None
-        self.heading.setStyleSheet("font: bold 11pt 'Segoe UI'; color:#87ead6")
-        top.addWidget(self.heading,1)
-        box.addLayout(top)
-        self.body=QLabel(wordWrap=True)
-        self.body.setTextFormat(Qt.PlainText)
-        self.body.setStyleSheet("font: 11pt 'Segoe UI'; color:#ffffff; padding:5px")
-        box.addWidget(self.body)
+        self.setStyleSheet("""
+            QLabel, QPushButton {background:transparent; color:#153e5c; border:none; font:15px 'Segoe UI'}
+            QPushButton {color:#115584; font:bold 13px 'Segoe UI'; padding:3px}
+            QPushButton:hover {text-decoration:underline; color:#00355f}
+        """)
+        box=QVBoxLayout(self)
+        box.setContentsMargins(47,28,47,46)
+        box.setSpacing(4)
+        self.heading=QLabel()
+        self.heading.setStyleSheet("font:bold 16px 'Segoe UI'")
+        self.body=QLabel()
+        for label in (self.heading,self.body):
+            label.setTextFormat(Qt.PlainText)
+            label.setAlignment(Qt.AlignCenter)
+            label.setWordWrap(True)
+            label.setFixedWidth(232)
+            box.addWidget(label)
         self.close_tab=QPushButton("Close YouTube tab")
         self.close_tab.clicked.connect(self.close_video)
         box.addWidget(self.close_tab)
@@ -83,20 +85,25 @@ class Toast(QWidget):
         self.youtube=self.buddy.video_targets.get((title,body))
         self.close_tab.setText("Close YouTube tab")
         self.close_tab.setVisible(bool(self.youtube))
-        self.heading.setText("Eva  /  "+title)
+        self.heading.setText(title)
         self.body.setText(body)
-        self.body.setFixedHeight(max(40,self.body.heightForWidth(290)+12))
+        self.body.ensurePolished()
+        self.body.setFixedHeight(self.body.heightForWidth(232)+6)
         self.adjustSize()
-        screen=QApplication.primaryScreen().availableGeometry()
-        self.move(screen.right()-self.width()-18,screen.bottom()-self.height()-18)
-        if hasattr(self.buddy.w,"pet"):
-            pet=self.buddy.w.pet
-            if pet.pinned and self.geometry().intersects(pet.geometry()):
-                self.move(self.x(),max(screen.top(),pet.y()-self.height()-10))
-        self.show()
         if hasattr(self.buddy.w,"pet"):
             self.buddy.w.pet.visit(self)
+        else:
+            screen=QApplication.primaryScreen().availableGeometry()
+            self.move(screen.right()-self.width()-18,screen.bottom()-self.height()-18)
+        self.show()
         QApplication.beep()
+
+    def place(self,pet):
+        position_cloud(self,pet)
+        self.layout().setContentsMargins(47,52 if self.below else 28,47,22 if self.below else 46)
+
+    def paintEvent(self,event):
+        paint_cloud(self)
 
 class Companion:
     def __init__(self,w,stack,logo):

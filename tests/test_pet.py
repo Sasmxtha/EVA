@@ -221,7 +221,8 @@ class PetTest(unittest.TestCase):
         self.w.companion.water.timeout.emit()
         self.assertTrue(self.p.isVisible())
         self.assertFalse(self.p.burrow.wait.isActive())
-        self.assertIn(self.p.motion,("run","lift"))
+        self.assertIsNone(self.p.motion)
+        self.assertTrue(self.w.companion.toast.isVisible())
 
     def test_stride_and_landing(self):
         from unittest.mock import Mock
@@ -232,7 +233,7 @@ class PetTest(unittest.TestCase):
             pet.move(start,130)
             pet.origin=pet.pos()
             pet.dest=QPoint(end,130)
-            pet.run_to(False)
+            pet.run_to()
             poses=[]
             for fraction in (.1,.25,.4,.65,.8,1):
                 pet.elapsed.elapsed.return_value=round(pet.travel_ms*fraction)

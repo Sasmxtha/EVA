@@ -22,7 +22,7 @@ class Burrow(QWidget):
 
     def begin(self,slot_ms=0):
         p=self.pet
-        if p.drag is not None or p.motion in ("run","lift","burrow"):
+        if p.drag is not None or p.motion in ("run","burrow") or p.owner.companion.toast.isVisible():
             return
         p.stop_motion()
         p.activity.stop()

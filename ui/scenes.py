@@ -145,6 +145,50 @@ def scene(p,pix,kind,t):
     else:
         drink(p,pix,t)
 
+def position_cloud(widget,pet):
+    area=pet.screen().availableGeometry()
+    center=pet.geometry().center().x()
+    x=max(area.left(),min(area.right()-widget.width()+1,center-widget.width()//2))
+    widget.tail=max(12,min(widget.width()-12,center-x))
+    widget.below=pet.y()-area.top()<widget.height()
+    y=pet.y()+pet.height() if widget.below else pet.y()-widget.height()
+    widget.move(x,max(area.top(),min(area.bottom()-widget.height()+1,y)))
+    widget.update()
+
+def paint_cloud(widget,frame=12):
+    p=QPainter(widget)
+    p.setRenderHint(QPainter.Antialiasing)
+    w,h=widget.width(),widget.height()-24
+    p.setPen(QPen(QColor(248,254,255,225),1.5))
+    p.setBrush(QColor(189,230,255,218))
+    for i in range(min(frame,2)):
+        y=6+i*12
+        x=widget.tail+(w/2-widget.tail)*.11*i
+        p.drawEllipse(QPointF(x,y if widget.below else h+24-y),3+2*i,3+2*i)
+    if frame<3:
+        return
+    p.translate(0,24 if widget.below else 0)
+    scale=min(1,(frame-2)/6)
+    p.translate(w*(1-scale)/2,h*(1-scale)/2)
+    p.scale(scale,scale)
+    cloud=QPainterPath()
+    cloud.moveTo(25,h*.7)
+    cloud.cubicTo(-9,h*.64,-3,h*.29,w*.16,h*.3)
+    cloud.cubicTo(w*.16,12,w*.28,3,w*.36,15)
+    cloud.cubicTo(w*.42,-4,w*.60,-2,w*.66,16)
+    cloud.cubicTo(w*.76,4,w*.86,16,w*.86,h*.32)
+    cloud.cubicTo(w+6,h*.32,w+5,h*.72,w*.9,h*.74)
+    cloud.cubicTo(w*.9,h-3,w*.78,h+1,w*.7,h-11)
+    cloud.cubicTo(w*.61,h+2,w*.42,h+2,w*.33,h-10)
+    cloud.cubicTo(w*.22,h+1,18,h-6,25,h*.7)
+    cloud.closeSubpath()
+    gradient=QLinearGradient(0,0,0,h)
+    gradient.setColorAt(0,QColor(230,248,255,232))
+    gradient.setColorAt(1,QColor(168,220,255,216))
+    p.setBrush(gradient)
+    p.drawPath(cloud)
+    return p
+
 class Thought(QWidget):
     def __init__(self,pet):
         super().__init__(None,Qt.Tool|Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|
@@ -152,7 +196,7 @@ class Thought(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.pet=pet
-        self.setFixedSize(192,80)
+        self.setFixedSize(218,104)
         self.tail=96
         self.below=False
         self.frame=0
@@ -161,14 +205,7 @@ class Thought(QWidget):
         self.timer.timeout.connect(self.advance)
 
     def place(self):
-        area=self.pet.screen().availableGeometry()
-        center=self.pet.x()+self.pet.width()//2
-        x=max(area.left(),min(area.right()-self.width()+1,center-self.width()//2))
-        self.tail=max(12,min(self.width()-12,center-x))
-        self.below=self.pet.y()-area.top()<self.height()
-        y=self.pet.y()+self.pet.height() if self.below else self.pet.y()-self.height()
-        self.move(x,y)
-        self.update()
+        position_cloud(self,self.pet)
 
     def pop(self):
         self.frame=0
@@ -185,22 +222,11 @@ class Thought(QWidget):
         self.timer.start(12000 if self.frame==12 else 65)
 
     def paintEvent(self,event):
-        p=QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        for i in range(min(3,self.frame)):
-            y=73-i*10
-            oval(p,self.tail+(96-self.tail)*.13*i,80-y if self.below else y,
-                 7+i*3,7+i*3,"#fff7fe",1.2)
-        if self.frame<3:
-            return
-        y=26 if self.below else 2
-        scale=min(1,(self.frame-2)/6)
-        p.translate(96,y+25)
-        p.scale(scale,scale)
-        rounded(p,-93,-24,186,48,23,"#fff7fe",1.5)
-        p.setPen(QColor("#382444"))
-        font=QFont("Segoe UI")
-        font.setPixelSize(15)
-        font.setBold(True)
-        p.setFont(font)
-        p.drawText(QRectF(-92,-23,184,46),Qt.AlignCenter,"Take a little rest ♡")
+        p=paint_cloud(self,self.frame)
+        if p:
+            font=QFont("Segoe UI")
+            font.setPixelSize(15)
+            font.setBold(True)
+            p.setFont(font)
+            p.setPen(QColor("#16476b"))
+            p.drawText(QRectF(0,5,self.width(),80),Qt.AlignCenter,"Take a little rest ♡")

@@ -74,8 +74,15 @@ class PocketTests(unittest.TestCase):
     def test_reminder(self,beep):
         self.pet.pin_here(True)
         self.w.companion.water.timeout.emit()
-        self.assertEqual(self.pet.motion,"lift")
-        self.assertTrue(self.pet.step.isActive())
+        self.assertIsNone(self.pet.motion)
+        self.assertFalse(self.pet.step.isActive())
+        cloud=self.w.companion.toast
+        self.assertTrue(cloud.isVisible())
+        self.assertEqual(cloud.grab().toImage().pixelColor(0,0).alpha(),0)
+        self.pet.move(50,0)
+        self.app.processEvents()
+        self.assertTrue(cloud.below)
+        self.assertGreaterEqual(cloud.y(),self.pet.height())
         self.assertIn("water",self.w.companion.toast.body.text())
         self.pet.grab()
         self.pet.stop_motion()
